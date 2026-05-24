@@ -1,0 +1,18 @@
+* {
+  -webkit-user-select: none;
+}
+
+button,
+input,
+textarea,
+[role='button'] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  overflow: hidden;
+}

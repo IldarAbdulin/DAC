@@ -1,19 +1,33 @@
 import type { ForgeConfig } from '@electron-forge/shared-types';
 import { MakerSquirrel } from '@electron-forge/maker-squirrel';
 import { MakerZIP } from '@electron-forge/maker-zip';
-import { MakerDeb } from '@electron-forge/maker-deb';
-import { MakerRpm } from '@electron-forge/maker-rpm';
 import { VitePlugin } from '@electron-forge/plugin-vite';
 import { FusesPlugin } from '@electron-forge/plugin-fuses';
 import { FuseV1Options, FuseVersion } from '@electron/fuses';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
+// Squirrel/rcedit на Windows ломается на путях с кириллицей — выводим артефакты в ASCII-папку.
+const BUILD_ROOT = path.join(os.homedir(), '.dil-auto-build');
+const STAGING_DIR = path.join(BUILD_ROOT, 'staging');
+const OUT_DIR = path.join(BUILD_ROOT, 'out');
+
+const stageBuildAssets = () => {
+  fs.mkdirSync(STAGING_DIR, { recursive: true });
+  const assetsDir = path.join(__dirname, 'assets');
+  for (const file of ['icon.ico', 'loading.gif'] as const) {
+    fs.copyFileSync(path.join(assetsDir, file), path.join(STAGING_DIR, file));
+  }
+};
+
 const config: ForgeConfig = {
+  outDir: OUT_DIR,
   packagerConfig: {
     asar: true,
-    icon: './assets/icon', 
-    
+    icon: './assets/icon',
+    executableName: 'DilAuto',
+
     afterCopy: [
       (buildPath, electronVersion, platform, arch, callback) => {
         const localesPath = path.join(buildPath, 'locales');
@@ -23,8 +37,8 @@ const config: ForgeConfig = {
             if (file !== 'ru.pak' && file !== 'en-US.pak') {
               try {
                 fs.unlinkSync(path.join(localesPath, file));
-              } catch (err) {
-                // Игнорируем ошибки блокировки файлов, если они возникнут
+              } catch {
+                // ignore locked locale files
               }
             }
           });
@@ -34,15 +48,22 @@ const config: ForgeConfig = {
     ],
   },
   rebuildConfig: {},
-makers: [
-new MakerSquirrel({
-      setupIcon: './assets/icon.ico',
-      iconUrl: 'https://raw.githubusercontent.com/your-repo/icon.ico',
-      loadingGif: path.resolve(__dirname, 'assets/loading.gif'), 
+  hooks: {
+    preMake: async () => {
+      stageBuildAssets();
+    },
+  },
+  makers: [
+    new MakerSquirrel({
+      name: 'DilAuto',
+      title: 'Dil Auto',
+      authors: 'Dil Auto',
+      description: 'Changan 2026 Localization',
+      setupIcon: path.join(STAGING_DIR, 'icon.ico'),
+      loadingGif: path.join(STAGING_DIR, 'loading.gif'),
+      setupExe: 'DilAutoSetup.exe',
     }),
-    new MakerZIP({}, ['darwin']),
-    new MakerRpm({}),
-    new MakerDeb({}),
+    new MakerZIP({}, ['win32']),
   ],
   plugins: [
     new VitePlugin({
@@ -61,7 +82,7 @@ new MakerSquirrel({
       renderer: [
         {
           name: 'main_window',
-          config: 'vite.renderer.config.ts',
+          config: 'vite.renderer.config.mts',
         },
       ],
     }),

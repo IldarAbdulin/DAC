@@ -1,0 +1,78 @@
+@keyframes dac-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes dac-fade-in-up {
+  from { opacity: 0; transform: translateY(-1.25rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes dac-fade-in-down {
+  from { opacity: 0; transform: translateY(1.25rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes dac-fade-in-left {
+  from { opacity: 0; transform: translateX(-1.25rem); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes dac-fade-in-right {
+  from { opacity: 0; transform: translateX(1.25rem); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes dac-scale-in {
+  from { opacity: 0; transform: scale(0.8); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes dac-blob-a {
+  0%, 100% { transform: scale(1); opacity: 0.3; }
+  50% { transform: scale(1.2); opacity: 0.5; }
+}
+
+@keyframes dac-blob-b {
+  0%, 100% { transform: scale(1.2); opacity: 0.5; }
+  50% { transform: scale(1); opacity: 0.3; }
+}
+
+@keyframes dac-pulse-ring {
+  0%, 100% { transform: scale(1); opacity: 0.5; }
+  50% { transform: scale(1.1); opacity: 1; }
+}
+
+@keyframes dac-dot-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.3; }
+  50% { transform: scale(1.5); opacity: 1; }
+}
+
+@keyframes dac-glow-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.3; }
+  50% { transform: scale(1.5); opacity: 0.5; }
+}
+
+@keyframes dac-spin-once {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes dac-progress-fill {
+  from { width: 0; }
+  to { width: 100%; }
+}
+
+.dac-animate-fade-in { animation: dac-fade-in 0.5s ease both; }
+.dac-animate-fade-in-up { animation: dac-fade-in-up 0.5s ease both; }
+.dac-animate-fade-in-down { animation: dac-fade-in-down 0.5s ease both; }
+.dac-animate-fade-in-left { animation: dac-fade-in-left 0.5s ease both; }
+.dac-animate-fade-in-right { animation: dac-fade-in-right 0.5s ease both; }
+.dac-animate-scale-in { animation: dac-scale-in 0.5s ease both; }
+.dac-animate-blob-a { animation: dac-blob-a 8s ease-in-out infinite; }
+.dac-animate-blob-b { animation: dac-blob-b 8s ease-in-out infinite; }
+.dac-animate-pulse-ring { animation: dac-pulse-ring 2s ease-in-out infinite; }
+.dac-animate-glow-pulse { animation: dac-glow-pulse 3s ease-in-out infinite; }
+.dac-animate-spin-once { animation: dac-spin-once 1s ease-in-out; }
+.dac-animate-dot-pulse { animation: dac-dot-pulse 1.5s ease-in-out infinite; }
+.dac-animate-progress { animation: dac-progress-fill 0.5s ease 1.2s both; }

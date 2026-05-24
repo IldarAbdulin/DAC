@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Menu, ipcMain } from 'electron';
+import { app, BrowserWindow, Menu, ipcMain, shell } from 'electron';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { existsSync, readdirSync, writeFileSync } from 'node:fs';
@@ -20,8 +20,6 @@ const createWindow = () => {
   const iconPath = isDev
     ? path.resolve(__dirname, '../../assets/icon.ico')
     : path.join(process.resourcesPath, 'assets', 'icon.ico')
-
-  console.log("👉 Ищу иконку тут:", iconPath);
 
   const mainWindow = new BrowserWindow({
     width: 1200,
@@ -53,22 +51,47 @@ const createWindow = () => {
 
 app.on('ready', createWindow);
 
-// 1. Проверка статуса (каждые 5 секунд из React)
+let cachedAdbVersion: string | null | undefined;
+
+const getAdbVersion = (): Promise<string | null> => {
+  if (cachedAdbVersion !== undefined) {
+    return Promise.resolve(cachedAdbVersion);
+  }
+
+  return new Promise((resolve) => {
+    execFile('adb', ['version'], (error, stdout) => {
+      if (error) {
+        cachedAdbVersion = null;
+        resolve(null);
+        return;
+      }
+      const match = stdout.match(/Android Debug Bridge version ([\d.]+)/i);
+      cachedAdbVersion = match ? match[1] : stdout.split('\n')[0]?.trim() || null;
+      resolve(cachedAdbVersion);
+    });
+  });
+};
+
+// Проверка статуса ADB
 ipcMain.handle('check-adb-status', async () => {
+  const adbVersion = await getAdbVersion();
+
   return new Promise((resolve) => {
     execFile('adb', ['devices'], (error, stdout) => {
       if (error) {
-        resolve({ success: false, message: 'ADB не найден в системе или заблокирован', deviceSerial: null });
+        resolve({
+          success: false,
+          message: 'ADB не найден в системе или заблокирован',
+          deviceSerial: null,
+          adbVersion,
+        });
         return;
       }
 
-      const lines = stdout.split('\n').map(line => line.trim()).filter(line => line);
-      
-      // Удаляем заголовок "List of attached devices"
-      const devices = lines.filter(line => !line.includes('List of attached devices'));
+      const lines = stdout.split('\n').map((line) => line.trim()).filter((line) => line);
+      const devices = lines.filter((line) => !line.includes('List of attached devices'));
 
-      // Ищем первое устройство которое подключено (не offline)
-      const connectedDevice = devices.find(line => {
+      const connectedDevice = devices.find((line) => {
         const parts = line.split(/\s+/);
         return parts.length >= 2 && parts[1] === 'device';
       });
@@ -76,9 +99,20 @@ ipcMain.handle('check-adb-status', async () => {
       if (connectedDevice) {
         const parts = connectedDevice.split(/\s+/);
         const deviceSerial = parts[0];
-        resolve({ success: true, message: 'Устройство найдено', devices: stdout, deviceSerial });
+        resolve({
+          success: true,
+          message: 'Устройство найдено',
+          devices: stdout,
+          deviceSerial,
+          adbVersion,
+        });
       } else {
-        resolve({ success: false, message: 'Устройства не подключены к ПК', deviceSerial: null });
+        resolve({
+          success: false,
+          message: 'Устройства не подключены к ПК',
+          deviceSerial: null,
+          adbVersion,
+        });
       }
     });
   });
@@ -95,6 +129,15 @@ const findSoftFolder = () => {
 
   return candidates.find((candidate) => existsSync(candidate)) || null;
 };
+
+ipcMain.handle('open-soft-folder', async () => {
+  const folder = findSoftFolder();
+  if (!folder) {
+    return { success: false, message: 'Папка soft не найдена' };
+  }
+  await shell.openPath(folder);
+  return { success: true, path: folder };
+});
 
 ipcMain.handle('get-soft-folder', async () => {
   return findSoftFolder();

@@ -19,4 +19,7 @@ contextBridge.exposeInMainWorld('api', {
   writeTempFile: async (fileName: string, content: string) => {
     return ipcRenderer.invoke('write-temp-file', fileName, content);
   },
+  openSoftFolder: async () => {
+    return ipcRenderer.invoke('open-soft-folder');
+  },
 });
