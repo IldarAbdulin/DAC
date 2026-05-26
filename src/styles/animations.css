@@ -63,12 +63,12 @@
   to { width: 100%; }
 }
 
-.dac-animate-fade-in { animation: dac-fade-in 0.5s ease both; }
-.dac-animate-fade-in-up { animation: dac-fade-in-up 0.5s ease both; }
-.dac-animate-fade-in-down { animation: dac-fade-in-down 0.5s ease both; }
-.dac-animate-fade-in-left { animation: dac-fade-in-left 0.5s ease both; }
-.dac-animate-fade-in-right { animation: dac-fade-in-right 0.5s ease both; }
-.dac-animate-scale-in { animation: dac-scale-in 0.5s ease both; }
+.dac-animate-fade-in { animation: dac-fade-in 0.5s ease forwards; }
+.dac-animate-fade-in-up { animation: dac-fade-in-up 0.5s ease forwards; }
+.dac-animate-fade-in-down { animation: dac-fade-in-down 0.5s ease forwards; }
+.dac-animate-fade-in-left { animation: dac-fade-in-left 0.5s ease forwards; }
+.dac-animate-fade-in-right { animation: dac-fade-in-right 0.5s ease forwards; }
+.dac-animate-scale-in { animation: dac-scale-in 0.5s ease forwards; }
 .dac-animate-blob-a { animation: dac-blob-a 8s ease-in-out infinite; }
 .dac-animate-blob-b { animation: dac-blob-b 8s ease-in-out infinite; }
 .dac-animate-pulse-ring { animation: dac-pulse-ring 2s ease-in-out infinite; }

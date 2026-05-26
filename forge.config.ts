@@ -7,17 +7,41 @@ import { FuseV1Options, FuseVersion } from '@electron/fuses';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import pngToIco from 'png-to-ico';
 
-// Squirrel/rcedit на Windows ломается на путях с кириллицей — выводим артефакты в ASCII-папку.
 const BUILD_ROOT = path.join(os.homedir(), '.dil-auto-build');
 const STAGING_DIR = path.join(BUILD_ROOT, 'staging');
 const OUT_DIR = path.join(BUILD_ROOT, 'out');
 
-const stageBuildAssets = () => {
-  fs.mkdirSync(STAGING_DIR, { recursive: true });
+const isValidIco = (filePath: string) => {
+  if (!fs.existsSync(filePath)) return false;
+  const header = fs.readFileSync(filePath).subarray(0, 4);
+  return header[0] === 0 && header[1] === 0 && header[2] === 1 && header[3] === 0;
+};
+
+const ensureBuildIcon = async () => {
   const assetsDir = path.join(__dirname, 'assets');
-  for (const file of ['icon.ico', 'loading.gif'] as const) {
-    fs.copyFileSync(path.join(assetsDir, file), path.join(STAGING_DIR, file));
+  const logoIco = path.join(assetsDir, 'logo.ico');
+  const logoPng = path.join(assetsDir, 'logo.png');
+  const iconOut = path.join(assetsDir, 'icon.ico');
+  const stagingIcon = path.join(STAGING_DIR, 'icon.ico');
+
+  fs.mkdirSync(STAGING_DIR, { recursive: true });
+
+  if (isValidIco(logoIco)) {
+    fs.copyFileSync(logoIco, stagingIcon);
+    fs.copyFileSync(logoIco, iconOut);
+  } else if (fs.existsSync(logoPng)) {
+    const ico = await pngToIco(logoPng);
+    fs.writeFileSync(stagingIcon, ico);
+    fs.writeFileSync(iconOut, ico);
+  } else {
+    throw new Error('Нужен assets/logo.ico или assets/logo.png для сборки');
+  }
+
+  const loadingGif = path.join(assetsDir, 'loading.gif');
+  if (fs.existsSync(loadingGif)) {
+    fs.copyFileSync(loadingGif, path.join(STAGING_DIR, 'loading.gif'));
   }
 };
 
@@ -25,8 +49,9 @@ const config: ForgeConfig = {
   outDir: OUT_DIR,
   packagerConfig: {
     asar: true,
-    icon: './assets/icon',
+    icon: path.join(STAGING_DIR, 'icon.ico'),
     executableName: 'DilAuto',
+    extraResource: [path.join(__dirname, 'assets')],
 
     afterCopy: [
       (buildPath, electronVersion, platform, arch, callback) => {
@@ -49,8 +74,8 @@ const config: ForgeConfig = {
   },
   rebuildConfig: {},
   hooks: {
-    preMake: async () => {
-      stageBuildAssets();
+    generateAssets: async () => {
+      await ensureBuildIcon();
     },
   },
   makers: [
@@ -60,7 +85,6 @@ const config: ForgeConfig = {
       authors: 'Dil Auto',
       description: 'Changan 2026 Localization',
       setupIcon: path.join(STAGING_DIR, 'icon.ico'),
-      loadingGif: path.join(STAGING_DIR, 'loading.gif'),
       setupExe: 'DilAutoSetup.exe',
     }),
     new MakerZIP({}, ['win32']),

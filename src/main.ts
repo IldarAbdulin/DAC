@@ -1,5 +1,6 @@
 import { app, BrowserWindow, Menu, ipcMain, shell } from 'electron';
 import path from 'node:path';
+import os from 'node:os';
 import { execFile } from 'node:child_process';
 import { existsSync, readdirSync, writeFileSync } from 'node:fs';
 import started from 'electron-squirrel-startup';
@@ -12,14 +13,27 @@ if (started) {
   app.quit();
 }
 
+// Кэш Chromium на OneDrive/кириллических путях часто падает с "Unable to create cache"
+const appDataRoot = path.join(os.homedir(), '.dil-auto');
+app.setPath('userData', appDataRoot);
+app.setPath('cache', path.join(appDataRoot, 'Cache'));
+app.commandLine.appendSwitch('disable-gpu-shader-disk-cache');
+
+const resolveDevIcon = () => {
+  const assetsDir = path.resolve(__dirname, '../../assets');
+  for (const name of ['icon.ico', 'logo.ico']) {
+    const iconPath = path.join(assetsDir, name);
+    if (existsSync(iconPath)) return iconPath;
+  }
+  return path.join(assetsDir, 'logo.ico');
+};
+
 const createWindow = () => {
-  // Абсолютный путь к корню твоего проекта во время разработки
-  // и к правильной папке в собранном приложении
   const isDev = MAIN_WINDOW_VITE_DEV_SERVER_URL;
-  
+
   const iconPath = isDev
-    ? path.resolve(__dirname, '../../assets/icon.ico')
-    : path.join(process.resourcesPath, 'assets', 'icon.ico')
+    ? resolveDevIcon()
+    : path.join(process.resourcesPath, 'assets', 'icon.ico');
 
   const mainWindow = new BrowserWindow({
     width: 1200,
@@ -36,6 +50,13 @@ const createWindow = () => {
 
   Menu.setApplicationMenu(null);
 
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      shell.openExternal(url);
+    }
+    return { action: 'deny' };
+  });
+
   if (MAIN_WINDOW_VITE_DEV_SERVER_URL) {
     mainWindow.loadURL(MAIN_WINDOW_VITE_DEV_SERVER_URL);
   } else {
@@ -46,6 +67,7 @@ const createWindow = () => {
 
   mainWindow.once('ready-to-show', () => {
     mainWindow.show();
+    mainWindow.webContents.openDevTools({ mode: 'detach' });
   });
 };
 

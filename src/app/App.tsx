@@ -8,20 +8,20 @@ type AppState = 'waiting' | 'connecting' | 'connected';
 
 export default function App() {
   const { isConnected, loading, vin, adbVersion, refresh } = useAdbStatus();
-  const [appState, setAppState] = useState<AppState>('connected');
+  const [appState, setAppState] = useState<AppState>('waiting');
   const wasConnectedRef = useRef(false);
 
-  // useEffect(() => {
-  //   if (loading) return;
+  useEffect(() => {
+    if (loading) return;
 
-  //   if (isConnected && !wasConnectedRef.current) {
-  //     setAppState('connecting');
-  //   } else if (!isConnected) {
-  //     setAppState('waiting');
-  //   }
+    if (isConnected && !wasConnectedRef.current) {
+      setAppState('connecting');
+    } else if (!isConnected) {
+      setAppState('waiting');
+    }
 
-  //   wasConnectedRef.current = isConnected;
-  // }, [isConnected, loading]);
+    wasConnectedRef.current = isConnected;
+  }, [isConnected, loading]);
 
   const handleAnimationComplete = () => {
     if (isConnected) {
@@ -30,7 +30,11 @@ export default function App() {
   };
 
   if (loading && appState === 'waiting') {
-    return <ConnectionScreen checking />;
+    return (
+      <div className="size-full overflow-hidden">
+        <ConnectionScreen checking />
+      </div>
+    );
   }
 
   return (

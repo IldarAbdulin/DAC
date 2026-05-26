@@ -17,6 +17,7 @@ import {
   Sparkles,
   Car,
 } from 'lucide-react';
+import DilAutoLogo from '../../../assets/logo.png';
 import { LoadingWave } from '../../components/LoadingWave';
 import {
   runLocalization,
@@ -171,14 +172,13 @@ export function MainScreen({ vin, adbVersion, isConnected, onRefresh }: MainScre
           <div className="mb-8 dac-animate-fade-in-up">
             <div className="flex items-center justify-between mb-8">
               <div className="flex items-center gap-4">
-                <div className="bg-gradient-to-br from-primary to-blue-600 p-3 rounded-xl transition-transform hover:scale-105 hover:rotate-1">
-                  <Car className="w-8 h-8 text-white" />
+                <div className="bg-grey from-primary to-blue-600 p-3 rounded-xl transition-transform hover:scale-105 hover:rotate-1">
+                  <img src={DilAutoLogo} alt="Dil Auto Logo" className="w-12 h-12 text-white rounded-xl" />
                 </div>
                 <div>
                   <h1 className="text-4xl font-bold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
-                    Dil Auto
+                    Console
                   </h1>
-                  <p className="text-sm text-muted-foreground mt-1">Профессиональная русификация</p>
                 </div>
               </div>
 
@@ -279,7 +279,8 @@ export function MainScreen({ vin, adbVersion, isConnected, onRefresh }: MainScre
                   label={feature.label}
                   color={feature.color}
                   gradient={feature.gradient}
-                  disabled={feature.disabled || isRunning || !isConnected}
+                  // disabled={feature.disabled || isRunning || !isConnected}
+                  disabled={false}
                   delay={index * 0.05}
                   onClick={() => runAction(feature.run)}
                 />
