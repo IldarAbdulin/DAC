@@ -31,22 +31,23 @@ const writeTempFile = async (fileName: string, content: string) => adb.writeTemp
 export async function runLocalization(onLog: (msg: string) => void) {
   onLog('=== ЗАПУСК: Русификация и установка приложений ===');
   
-  onLog('[1/5] Подготовка системы автомобиля...');
-  await executeShell('echo adb36987|disable-verify 1');
+  onLog('[1/5] Авторизация и подготовка системы автомобиля...');
+  await executeShell('disable-verify 1');
   await executeShell('am start -n com.android.settings/.Settings');
 
   const softFolder = await getSoftFolder();
   if (!softFolder) {
-    onLog('[ОШИБКА] Папка "resources_car/soft" не найдена рядом с EXE!');
+    onLog('[ОШИБКА] Папка "soft" не найдена!');
     return;
   }
 
   const apkFiles = await listSoftApks();
   if (!apkFiles.length) {
-    onLog('[ПРЕДУПРЕЖДЕНИЕ] В папке "soft" не найдено кастомных APK файлов для установки.');
+    onLog('[ПРЕДУПРЕЖДЕНИЕ] В папке "soft" не найдено APK.');
   } else {
-    onLog(`[2/5] Найдено ${apkFiles.length} APK. Загрузка в память автомобиля...`);
+    onLog(`[2/5] Найдено ${apkFiles.length} APK. Загрузка в ГУ...`);
     for (const apk of apkFiles) {
+      // ВОТ ЗДЕСЬ ДОБАВИЛИ ОБЪЯВЛЕНИЕ ПЕРЕМЕННОЙ:
       const localPath = joinLocalPath(softFolder, apk);
       onLog(`   -> Загружается: ${apk}`);
       await executeAdb('push', [localPath, `/data/local/tmp/${apk}`]);
@@ -55,7 +56,7 @@ export async function runLocalization(onLog: (msg: string) => void) {
     onLog('[3/5] Активация конфигурации...');
     await executeShell('setprop vecentek.model 1');
 
-    onLog('[4/5] Установка приложений в систему (это может занять пару минут)...');
+    onLog('[4/5] Установка приложений в систему...');
     for (const apk of apkFiles) {
       onLog(`   [+] Установка: ${apk}`);
       await executeShell(`pm install -r -g /data/local/tmp/${apk}`);
@@ -66,6 +67,73 @@ export async function runLocalization(onLog: (msg: string) => void) {
   }
 
   onLog('=== ИТОГ: Русификация и APK успешно завершены! ===');
+}
+
+export async function openCarSettings(onLog: (msg: string) => void) {
+  onLog('Открытие настроек автомобиля...');
+  await executeShell('am start -n com.android.settings/.Settings');
+  onLog('Настройки автомобиля открыты.');
+}
+
+export async function installSoftApks(onLog: (msg: string) => void) {
+  onLog('=== ЗАПУСК: Установка приложений ===');
+
+  const softFolder = await getSoftFolder();
+  if (!softFolder) {
+    onLog('[ОШИБКА] Папка soft не найдена.');
+    return;
+  }
+
+  const apkFiles = await listSoftApks();
+  if (!apkFiles.length) {
+    onLog('[ПРЕДУПРЕЖДЕНИЕ] В папке soft не найдено APK для установки.');
+    return;
+  }
+
+  onLog(`[1/4] Найдено ${apkFiles.length} APK. Загружаю в память автомобиля...`);
+  for (const apk of apkFiles) {
+    const localPath = joinLocalPath(softFolder, apk);
+    onLog(`   -> ${apk}`);
+    await executeAdb('push', [localPath, `/data/local/tmp/${apk}`]);
+  }
+
+  onLog('[2/4] Устанавливаю найденные APK...');
+  for (const apk of apkFiles) {
+    onLog(`   [+] Установка: ${apk}`);
+    await executeShell(`pm install -r -g /data/local/tmp/${apk}`);
+  }
+
+  onLog('[3/4] Чищу временные файлы...');
+  await executeShell('rm /data/local/tmp/*.apk');
+
+  onLog('=== ИТОГ: Установка приложений завершена! ===');
+}
+
+export async function patchAppStore(onLog: (msg: string) => void) {
+  onLog('=== ЗАПУСК: Патч магазина приложений ===');
+
+  const softFolder = await getSoftFolder();
+  if (!softFolder) {
+    onLog('[ОШИБКА] Папка soft не найдена рядом с EXE.');
+    return;
+  }
+
+  const apkFiles = await listSoftApks();
+  const marketApk = apkFiles.find((apk: any) => apk.toLowerCase().includes('market'));
+  if (!marketApk) {
+    onLog('[ОШИБКА] Файл патча магазина приложений не найден в папке soft.');
+    return;
+  }
+
+  const localPath = joinLocalPath(softFolder, marketApk);
+  onLog(`Загружаю ${marketApk}...`);
+  await executeAdb('push', [localPath, `/data/local/tmp/${marketApk}`]);
+
+  onLog('Устанавливаю патч магазина...');
+  await executeShell(`pm install -r -g /data/local/tmp/${marketApk}`);
+  await executeShell('rm /data/local/tmp/*.apk');
+
+  onLog('=== ИТОГ: Магазин приложений патчен! ===');
 }
 
 // 2. РУСИФИКАЦИЯ ПРИБОРНОЙ ПАНЕЛИ
@@ -119,17 +187,17 @@ subprocess.run(["killall", "cluster_hmi"])
   onLog('[2/3] Русифицирую приборку...');
   
   const sshCommand = `dbclient root@192.168.100.1 "mkdir -p /tmp/hmi && cat > /tmp/hmi/main.py << 'EOF'
-${script}
-EOF
-python3 /tmp/hmi/main.py 23
-rm /tmp/hmi/main.py"`;
+  ${script}
+  EOF
+  python3 /tmp/hmi/main.py 23
+  rm /tmp/hmi/main.py"`;
 
   await executeShell(sshCommand);
 
-  onLog('[3/3] Очистка временных шлюзов и применение языкового пакета...');
+  onLog('[3/3] Применение языкового пакета...');
   await executeShell('rm -rf /tmp/hmi');
   
-  onLog('=== ИТОГ: Языковой пакет успешно применен к приборной панели! ===');
+  onLog('=== ИТОГ: Приборная панель готова! ===');
 }
 
 // 3. ГОЛОСОВОЕ УПРАВЛЕНИЕ
